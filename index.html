@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Budget Planner</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E💰%3C/text%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #f2f6f3;
+  --surface: #ffffff;
+  --ink: #10231c;
+  --muted: #55675f;
+  --line: #d6e0da;
+  --accent: #0f8a5f;
+  --accent-ink: #ffffff;
+  --warn: #c98a00;
+  --red: #c8372d;
+  --font: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1713; --surface: #16231e; --ink: #e6f0ea; --muted: #97aba1; --line: #28392f;
+    --accent: #3fc790; --accent-ink: #0d1713; --warn: #e6b422; --red: #ff7b72;
+  }
+}
+* { box-sizing: border-box; }
+html { color-scheme: light dark; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); line-height: 1.5; font-size: 16px; }
+h1, h2, h3 { line-height: 1.2; margin: 0; }
+h1 { font-size: 1.6rem; letter-spacing: -0.01em; }
+h2 { font-size: 1.2rem; }
+h3 { font-size: 1.05rem; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.hidden { display: none !important; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 20px 16px 60px; }
+
+.btn { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 8px; padding: 9px 16px; cursor: pointer; font-weight: 600; }
+.btn:hover { filter: brightness(1.08); }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.btn.danger { background: transparent; color: var(--red); border: 1px solid var(--line); }
+.btn.small { padding: 4px 10px; font-size: .85rem; font-weight: 500; }
+label { display: block; font-size: .88rem; color: var(--muted); margin-bottom: 4px; }
+input, select, textarea { width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; }
+.field { margin-bottom: 12px; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.msg { border-radius: 8px; padding: 9px 12px; font-size: .92rem; margin-bottom: 12px; }
+.msg.err { background: rgba(200,55,45,.12); color: var(--red); border: 1px solid var(--red); }
+.msg.warn { background: rgba(201,138,0,.15); border: 1px solid var(--warn); }
+
+/* auth */
+.auth { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+.auth-card { width: 100%; max-width: 420px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 28px; }
+.auth-card h1 { margin-bottom: 4px; }
+.auth-card .sub { color: var(--muted); margin: 0 0 20px; }
+.tabs { display: flex; gap: 6px; margin-bottom: 18px; }
+.tab { flex: 1; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+
+/* header */
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.top-right { display: flex; align-items: center; gap: 12px; }
+.who { color: var(--muted); font-size: .92rem; }
+.monthbar { display: flex; align-items: end; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+.monthbar .field { margin: 0; max-width: 220px; }
+
+/* stats */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 22px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.stat b { display: block; font-size: 1.35rem; }
+.stat span { color: var(--muted); font-size: .88rem; }
+.stat.main b.neg { color: var(--red); }
+
+/* layout */
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+@media (max-width: 860px) { .cols { grid-template-columns: 1fr; } .row { grid-template-columns: 1fr; } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+.panel > h2 { margin-bottom: 14px; }
+.form-box { border: 1px dashed var(--line); border-radius: 10px; padding: 14px; margin-bottom: 16px; }
+.form-actions { display: flex; gap: 8px; }
+.list { display: grid; gap: 12px; }
+.item { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.item-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.meta { color: var(--muted); font-size: .88rem; }
+.amount { font-weight: 700; white-space: nowrap; }
+.item-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+
+/* budget bar */
+.bar { height: 14px; border-radius: 4px; background: var(--line); margin: 10px 0 6px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--accent); transition: width .35s ease; }
+.bar > i.warn { background: var(--warn); }
+.bar > i.over { background: var(--red); }
+.left-ok { color: var(--accent); font-weight: 600; }
+.left-warn { color: var(--warn); font-weight: 600; }
+.left-over { color: var(--red); font-weight: 600; }
+.filters { margin-bottom: 14px; }
+.empty { color: var(--muted); padding: 14px; text-align: center; border: 1px dashed var(--line); border-radius: 10px; }
+@media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
+</style>
+</head>
+<body>
+
+<div id="configWarn" class="wrap hidden">
+  <div class="msg warn"><b>Firebase is not set up yet.</b> Open <code>firebase-config.js</code> and paste your own Firebase web-app config, then reload this page.</div>
+</div>
+
+<!-- ============ AUTH ============ -->
+<main id="authView" class="auth hidden">
+  <section class="auth-card">
+    <h1>Budget Planner</h1>
+    <p class="sub">Set category budgets, log spending, see what is left.</p>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tabIn" aria-selected="true">Sign in</button>
+      <button class="tab" role="tab" id="tabUp" aria-selected="false">Create account</button>
+    </div>
+    <div id="authMsg" class="msg err hidden" role="alert"></div>
+    <div class="field hidden" id="nameField"><label for="aName">Full name</label><input id="aName" autocomplete="name"></div>
+    <div class="field"><label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="email"></div>
+    <div class="field"><label for="aPass">Password (min 6 characters)</label><input id="aPass" type="password" autocomplete="current-password"></div>
+    <div class="field hidden" id="confirmField"><label for="aPass2">Confirm password</label><input id="aPass2" type="password" autocomplete="new-password"></div>
+    <button class="btn" id="authBtn" style="width:100%">Sign in</button>
+  </section>
+</main>
+
+<!-- ============ APP ============ -->
+<div id="appView" class="wrap hidden">
+  <header class="top">
+    <h1>Budget Planner</h1>
+    <div class="top-right">
+      <span class="who" id="who"></span>
+      <button class="btn ghost small" id="signOutBtn">Sign out</button>
+    </div>
+  </header>
+
+  <div class="monthbar">
+    <div class="field"><label for="monthPick">Month</label><input id="monthPick" type="month"></div>
+  </div>
+
+  <div id="appMsg" class="msg err hidden" role="alert"></div>
+
+  <section class="stats" id="stats"></section>
+
+  <div class="cols">
+    <!-- BUDGETS -->
+    <section class="panel">
+      <h2>Category budgets</h2>
+      <div class="form-box">
+        <input type="hidden" id="budId">
+        <div class="field"><label for="budCat">Category</label><input id="budCat" maxlength="40" placeholder="e.g. Food, Transport, Rent"></div>
+        <div class="field"><label for="budLimit">Budget for this month (Rs)</label><input id="budLimit" type="number" min="1" step="any" placeholder="e.g. 15000"></div>
+        <div class="form-actions">
+          <button class="btn" id="budSave">Add budget</button>
+          <button class="btn ghost hidden" id="budCancel">Cancel edit</button>
+        </div>
+      </div>
+      <div id="budgetList" class="list"></div>
+    </section>
+
+    <!-- EXPENSES -->
+    <section class="panel">
+      <h2>Spending log</h2>
+      <div class="form-box">
+        <input type="hidden" id="expId">
+        <div class="field"><label for="expBudget">Category</label><select id="expBudget"></select></div>
+        <div class="row">
+          <div class="field"><label for="expAmount">Amount (Rs)</label><input id="expAmount" type="number" min="1" step="any"></div>
+          <div class="field"><label for="expDate">Date</label><input id="expDate" type="date"></div>
+        </div>
+        <div class="field"><label for="expNote">Note (optional)</label><input id="expNote" maxlength="100" placeholder="e.g. Lunch at campus"></div>
+        <div class="form-actions">
+          <button class="btn" id="expSave">Add expense</button>
+          <button class="btn ghost hidden" id="expCancel">Cancel edit</button>
+        </div>
+      </div>
+      <div class="filters"><label for="fCat">Show category</label><select id="fCat"></select></div>
+      <div id="expenseList" class="list"></div>
+    </section>
+  </div>
+</div>
+
+<script type="module">
+import { firebaseConfig } from "./firebase-config.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {
+  getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+  signOut, onAuthStateChanged, updateProfile
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {
+  getFirestore, collection, addDoc, doc, updateDoc, deleteDoc, onSnapshot,
+  query, where, limit, serverTimestamp, writeBatch
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+/* ---------- init ---------- */
+if (!firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith("PASTE")) {
+  $("configWarn").classList.remove("hidden");
+  throw new Error("Firebase config missing");
+}
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let user = null;
+let month = "";
+let budgets = [];
+let expenses = [];
+let unsubBudgets = null;
+let unsubExpenses = null;
+
+/* ---------- helpers ---------- */
+function todayStr() {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+function money(n) {
+  return "Rs " + Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
+}
+function round2(n) { return Math.round(n * 100) / 100; }
+function monthBounds(m) {
+  const [y, mm] = m.split("-").map(Number);
+  const last = new Date(y, mm, 0).getDate();
+  return { min: `${m}-01`, max: `${m}-${String(last).padStart(2, "0")}` };
+}
+function showMsg(el, text) { el.textContent = text; el.classList.remove("hidden"); }
+function hideMsg(el) { el.classList.add("hidden"); }
+function friendlyError(e) {
+  const map = {
+    "auth/invalid-email": "That email address is not valid.",
+    "auth/missing-password": "Enter your password.",
+    "auth/weak-password": "Password is too weak. Use at least 6 characters.",
+    "auth/email-already-in-use": "An account with this email already exists. Try signing in.",
+    "auth/invalid-credential": "Email or password is incorrect.",
+    "auth/user-not-found": "No account found with this email.",
+    "auth/wrong-password": "Email or password is incorrect.",
+    "auth/too-many-requests": "Too many attempts. Wait a few minutes and try again.",
+    "auth/network-request-failed": "Network problem. Check your internet connection.",
+    "auth/operation-not-allowed": "Email/Password sign-in is not enabled in the Firebase console.",
+    "auth/unauthorized-domain": "This website address is not in Firebase Authorized domains.",
+    "permission-denied": "Permission denied by Firestore security rules."
+  };
+  return map[e.code] || e.message || "Something went wrong.";
+}
+
+/* ---------- auth UI ---------- */
+let mode = "in";
+function setMode(m) {
+  mode = m;
+  const up = m === "up";
+  $("tabIn").setAttribute("aria-selected", String(!up));
+  $("tabUp").setAttribute("aria-selected", String(up));
+  $("nameField").classList.toggle("hidden", !up);
+  $("confirmField").classList.toggle("hidden", !up);
+  $("authBtn").textContent = up ? "Create account" : "Sign in";
+  $("aPass").autocomplete = up ? "new-password" : "current-password";
+  hideMsg($("authMsg"));
+}
+$("tabIn").onclick = () => setMode("in");
+$("tabUp").onclick = () => setMode("up");
+
+async function submitAuth() {
+  const msg = $("authMsg");
+  hideMsg(msg);
+  const email = $("aEmail").value.trim();
+  const pass = $("aPass").value;
+  const name = $("aName").value.trim();
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showMsg(msg, "Enter a valid email address.");
+  if (pass.length < 6) return showMsg(msg, "Password must be at least 6 characters.");
+  if (mode === "up") {
+    if (name.length < 2) return showMsg(msg, "Enter your full name.");
+    if (pass !== $("aPass2").value) return showMsg(msg, "Passwords do not match.");
+  }
+
+  $("authBtn").disabled = true;
+  try {
+    if (mode === "up") {
+      const cred = await createUserWithEmailAndPassword(auth, email, pass);
+      await updateProfile(cred.user, { displayName: name });
+      $("who").textContent = name;
+    } else {
+      await signInWithEmailAndPassword(auth, email, pass);
+    }
+  } catch (e) {
+    showMsg(msg, friendlyError(e));
+  } finally {
+    $("authBtn").disabled = false;
+  }
+}
+$("authBtn").onclick = submitAuth;
+["aEmail", "aPass", "aPass2", "aName"].forEach((id) =>
+  $(id).addEventListener("keydown", (e) => { if (e.key === "Enter") submitAuth(); }));
+$("signOutBtn").onclick = () => signOut(auth);
+
+/* ---------- auth state ---------- */
+onAuthStateChanged(auth, (u) => {
+  user = u;
+  stopListeners();
+  budgets = []; expenses = [];
+
+  if (!u) {
+    $("appView").classList.add("hidden");
+    $("authView").classList.remove("hidden");
+    return;
+  }
+  $("authView").classList.add("hidden");
+  $("appView").classList.remove("hidden");
+  $("who").textContent = u.displayName || u.email;
+  month = todayStr().slice(0, 7);
+  $("monthPick").value = month;
+  setupExpenseDate();
+  startListeners();
+});
+
+$("monthPick").onchange = () => {
+  const m = $("monthPick").value;
+  if (!/^\d{4}-\d{2}$/.test(m)) return;
+  month = m;
+  resetBudgetForm();
+  resetExpenseForm();
+  budgets = []; expenses = [];
+  render();
+  startListeners();
+};
+
+/* ---------- live listeners (READ) ---------- */
+function stopListeners() {
+  if (unsubBudgets) { unsubBudgets(); unsubBudgets = null; }
+  if (unsubExpenses) { unsubExpenses(); unsubExpenses = null; }
+}
+function startListeners() {
+  stopListeners();
+  const onErr = (e) => showMsg($("appMsg"), friendlyError(e));
+  // Filter: only this user's documents for the chosen month. limit() keeps usage small on the free plan.
+  unsubBudgets = onSnapshot(
+    query(collection(db, "budgets"), where("uid", "==", user.uid), where("month", "==", month), limit(100)),
+    (snap) => {
+      budgets = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      budgets.sort((a, b) => a.category.localeCompare(b.category)); // sort A-Z
+      render();
+    }, onErr);
+  unsubExpenses = onSnapshot(
+    query(collection(db, "expenses"), where("uid", "==", user.uid), where("month", "==", month), limit(500)),
+    (snap) => {
+      expenses = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      expenses.sort((a, b) => b.date.localeCompare(a.date)); // sort newest first
+      render();
+    }, onErr);
+}
+
+/* ---------- budgets: CREATE / UPDATE / DELETE ---------- */
+function resetBudgetForm() {
+  $("budId").value = ""; $("budCat").value = ""; $("budLimit").value = "";
+  $("budSave").textContent = "Add budget";
+  $("budCancel").classList.add("hidden");
+}
+$("budCancel").onclick = resetBudgetForm;
+
+$("budSave").onclick = async () => {
+  hideMsg($("appMsg"));
+  const category = $("budCat").value.trim();
+  const limitAmt = round2(Number($("budLimit").value));
+  const id = $("budId").value;
+  if (!category) return showMsg($("appMsg"), "Enter a category name.");
+  if (!(limitAmt > 0)) return showMsg($("appMsg"), "Budget amount must be more than 0.");
+  if (budgets.some((b) => b.category.toLowerCase() === category.toLowerCase() && b.id !== id))
+    return showMsg($("appMsg"), "You already have a budget for this category this month.");
+
+  $("budSave").disabled = true;
+  try {
+    if (id) {
+      await updateDoc(doc(db, "budgets", id), { category, limit: limitAmt, month, uid: user.uid });
+    } else {
+      await addDoc(collection(db, "budgets"), { uid: user.uid, category, limit: limitAmt, month, createdAt: serverTimestamp() });
+    }
+    resetBudgetForm();
+  } catch (e) { showMsg($("appMsg"), friendlyError(e)); }
+  finally { $("budSave").disabled = false; }
+};
+
+function editBudget(id) {
+  const b = budgets.find((x) => x.id === id); if (!b) return;
+  $("budId").value = b.id; $("budCat").value = b.category; $("budLimit").value = b.limit;
+  $("budSave").textContent = "Save changes";
+  $("budCancel").classList.remove("hidden");
+  $("budCat").focus();
+}
+async function deleteBudget(id) {
+  const b = budgets.find((x) => x.id === id); if (!b) return;
+  const related = expenses.filter((x) => x.budgetId === id);
+  if (!confirm(`Delete "${b.category}" and its ${related.length} expense(s)?`)) return;
+  try {
+    const batch = writeBatch(db);
+    related.forEach((r) => batch.delete(doc(db, "expenses", r.id)));
+    batch.delete(doc(db, "budgets", id));
+    await batch.commit();
+  } catch (e) { showMsg($("appMsg"), friendlyError(e)); }
+}
+
+/* ---------- expenses: CREATE / UPDATE / DELETE ---------- */
+function setupExpenseDate() {
+  const { min, max } = monthBounds(month);
+  const input = $("expDate");
+  input.min = min; input.max = max;
+  const today = todayStr();
+  input.value = today >= min && today <= max ? today : min;
+}
+function resetExpenseForm() {
+  $("expId").value = ""; $("expAmount").value = ""; $("expNote").value = "";
+  setupExpenseDate();
+  $("expSave").textContent = "Add expense";
+  $("expCancel").classList.add("hidden");
+}
+$("expCancel").onclick = resetExpenseForm;
+
+$("expSave").onclick = async () => {
+  hideMsg($("appMsg"));
+  const budgetId = $("expBudget").value;
+  const budget = budgets.find((b) => b.id === budgetId);
+  const amount = round2(Number($("expAmount").value));
+  const date = $("expDate").value;
+  const note = $("expNote").value.trim();
+  const { min, max } = monthBounds(month);
+  if (!budget) return showMsg($("appMsg"), "Add a category budget first, then choose it here.");
+  if (!(amount > 0)) return showMsg($("appMsg"), "Amount must be more than 0.");
+  if (!date || date < min || date > max) return showMsg($("appMsg"), "Pick a date inside the selected month.");
+
+  $("expSave").disabled = true;
+  try {
+    const id = $("expId").value;
+    const data = { budgetId, category: budget.category, amount, date, month, note };
+    if (id) {
+      await updateDoc(doc(db, "expenses", id), { ...data, uid: user.uid });
+    } else {
+      await addDoc(collection(db, "expenses"), { ...data, uid: user.uid, createdAt: serverTimestamp() });
+    }
+    resetExpenseForm();
+  } catch (e) { showMsg($("appMsg"), friendlyError(e)); }
+  finally { $("expSave").disabled = false; }
+};
+
+function editExpense(id) {
+  const x = expenses.find((e) => e.id === id); if (!x) return;
+  $("expId").value = x.id; $("expBudget").value = x.budgetId; $("expAmount").value = x.amount;
+  $("expDate").value = x.date; $("expNote").value = x.note || "";
+  $("expSave").textContent = "Save changes";
+  $("expCancel").classList.remove("hidden");
+  $("expAmount").focus();
+}
+async function deleteExpense(id) {
+  if (!confirm("Delete this expense?")) return;
+  try { await deleteDoc(doc(db, "expenses", id)); }
+  catch (e) { showMsg($("appMsg"), friendlyError(e)); }
+}
+
+/* ---------- render ---------- */
+function spentFor(budgetId) {
+  return round2(expenses.filter((x) => x.budgetId === budgetId).reduce((a, x) => a + x.amount, 0));
+}
+function categoryName(x) {
+  const b = budgets.find((y) => y.id === x.budgetId);
+  return b ? b.category : x.category;
+}
+
+function render() {
+  renderSelects();
+  renderStats();
+  renderBudgets();
+  renderExpenses();
+}
+
+function renderSelects() {
+  const sel = $("expBudget"), keep = sel.value;
+  sel.innerHTML = budgets.length
+    ? budgets.map((b) => `<option value="${esc(b.id)}">${esc(b.category)}</option>`).join("")
+    : `<option value="">No budgets yet</option>`;
+  if (budgets.some((b) => b.id === keep)) sel.value = keep;
+
+  const f = $("fCat"), fkeep = f.value || "all";
+  f.innerHTML = `<option value="all">All categories</option>` +
+    budgets.map((b) => `<option value="${esc(b.id)}">${esc(b.category)}</option>`).join("");
+  f.value = budgets.some((b) => b.id === fkeep) || fkeep === "all" ? fkeep : "all";
+}
+
+function renderStats() {
+  const totalBudget = round2(budgets.reduce((a, b) => a + b.limit, 0));
+  const totalSpent = round2(expenses.reduce((a, x) => a + x.amount, 0));
+  const remaining = round2(totalBudget - totalSpent);
+  const overCount = budgets.filter((b) => spentFor(b.id) > b.limit).length;
+  $("stats").innerHTML = `
+    <div class="stat"><b>${money(totalBudget)}</b><span>Total budget</span></div>
+    <div class="stat"><b>${money(totalSpent)}</b><span>Total spent</span></div>
+    <div class="stat main"><b class="${remaining < 0 ? "neg" : ""}">${money(remaining)}</b><span>${remaining < 0 ? "Over budget by (negative)" : "Remaining"}</span></div>
+    <div class="stat"><b>${overCount}</b><span>Categories over budget</span></div>`;
+}
+
+function renderBudgets() {
+  const box = $("budgetList");
+  if (!budgets.length) { box.innerHTML = `<div class="empty">No budgets for this month. Add your first category above.</div>`; return; }
+  box.innerHTML = budgets.map((b) => {
+    const spent = spentFor(b.id);
+    const left = round2(b.limit - spent);
+    const pct = Math.min(100, Math.round((spent / b.limit) * 100));
+    const cls = spent > b.limit ? "over" : pct >= 80 ? "warn" : "";
+    const leftText = left < 0
+      ? `<span class="left-over">Over by ${money(-left)}</span>`
+      : `<span class="${cls === "warn" ? "left-warn" : "left-ok"}">${money(left)} remaining</span>`;
+    return `<article class="item">
+      <div class="item-head"><h3>${esc(b.category)}</h3><span class="meta">${Math.round((spent / b.limit) * 100)}% used</span></div>
+      <div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Budget used for ${esc(b.category)}"><i class="${cls}" style="width:${pct}%"></i></div>
+      <div class="meta">${money(spent)} spent of ${money(b.limit)} · ${leftText}</div>
+      <div class="item-actions">
+        <button class="btn ghost small" data-act="edit-bud" data-id="${esc(b.id)}">Edit</button>
+        <button class="btn danger small" data-act="del-bud" data-id="${esc(b.id)}">Delete</button>
+      </div>
+    </article>`;
+  }).join("");
+}
+
+function renderExpenses() {
+  const f = $("fCat").value;
+  const list = expenses.filter((x) => f === "all" || x.budgetId === f);
+  const box = $("expenseList");
+  if (!list.length) { box.innerHTML = `<div class="empty">${expenses.length ? "No expenses in this category." : "No spending logged this month."}</div>`; return; }
+  box.innerHTML = list.map((x) => `<article class="item">
+      <div class="item-head"><h3>${esc(x.note || categoryName(x))}</h3><span class="amount">${money(x.amount)}</span></div>
+      <div class="meta">${esc(x.date)} · ${esc(categoryName(x))}</div>
+      <div class="item-actions">
+        <button class="btn ghost small" data-act="edit-exp" data-id="${esc(x.id)}">Edit</button>
+        <button class="btn danger small" data-act="del-exp" data-id="${esc(x.id)}">Delete</button>
+      </div>
+    </article>`).join("");
+}
+
+$("fCat").onchange = renderExpenses;
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  const id = b.dataset.id;
+  ({ "edit-bud": editBudget, "del-bud": deleteBudget, "edit-exp": editExpense, "del-exp": deleteExpense })[b.dataset.act]?.(id);
+});
+
+setMode("in");
+</script>
+</body>
+</html>

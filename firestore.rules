@@ -1,0 +1,56 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner() {
+      return signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    function creatingOwn() {
+      return signedIn() && request.resource.data.uid == request.auth.uid;
+    }
+
+    function validBudget() {
+      let d = request.resource.data;
+      return d.category is string && d.category.size() > 0 && d.category.size() <= 40
+          && d.limit is number && d.limit > 0 && d.limit <= 100000000
+          && d.month is string && d.month.matches('^[0-9]{4}-[0-9]{2}$');
+    }
+
+    function validExpense() {
+      let d = request.resource.data;
+      return d.budgetId is string
+          && d.category is string && d.category.size() <= 40
+          && d.amount is number && d.amount > 0 && d.amount <= 100000000
+          && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && d.month is string && d.month.matches('^[0-9]{4}-[0-9]{2}$')
+          && d.note is string && d.note.size() <= 100;
+    }
+
+    // Category budgets: each user can only see and change their own.
+    match /budgets/{budgetId} {
+      allow read: if isOwner();
+      allow create: if creatingOwn() && validBudget();
+      allow update: if isOwner() && request.resource.data.uid == resource.data.uid && validBudget();
+      allow delete: if isOwner();
+    }
+
+    // Spending log: same owner-only rule.
+    match /expenses/{expenseId} {
+      allow read: if isOwner();
+      allow create: if creatingOwn() && validExpense();
+      allow update: if isOwner() && request.resource.data.uid == resource.data.uid && validExpense();
+      allow delete: if isOwner();
+    }
+
+    // Everything else is blocked.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
