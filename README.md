@@ -1,4 +1,7 @@
 # Budget Planner (Firebase)
+**Student:** Muhammad Izharulhaq
+**Roll Number:** S25BDOCS1M01124
+**Class:** BS-CS 4th, Section 4M
 
 **Course:** BS-CS 4th – ADBMS (CS208) – Firebase Project Assignment
 **Assigned project:** Personal Budget Planner — set category budgets, log spending and show remaining amounts.
